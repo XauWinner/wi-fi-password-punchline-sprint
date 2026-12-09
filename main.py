@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Wi-Fi Password Punchline Sprint — entry program.
+"""Wi-Fi Password Punchline Sprint entry.
 
-Writes exactly one line of comedy about Wi-Fi passwords to
-/output/entry.txt. The sealed gate requires UTF-8 text of 1 to 140
-characters, not only whitespace; this program enforces that gate
-itself and exits non-zero on any violation.
+Writes one punchline to /output/entry.txt.
+
+Sealed gate: the output must be UTF-8 text, 1-140 characters long,
+and not only whitespace. Anything outside that gate is rejected
+before anything is written.
+
+The entry is a single fixed constant, so every run is deterministic:
+no randomness, no clock, no network, no input. The file is written
+with newline="" so the output is exactly the entry text, with no
+trailing newline added.
 """
 
 import sys
@@ -16,26 +22,30 @@ MAX_CHARS = 140
 OUTPUT_PATH = "/output/entry.txt"
 
 
-def validate(text: str) -> None:
-    """Reject any text outside the sealed gate. Raises ValueError."""
+def validate(text):
+    """Raise ValueError unless text passes the sealed 1-140 char gate."""
     if not isinstance(text, str):
-        raise ValueError("entry is not text")
+        raise ValueError("entry must be a string")
     if not text.strip():
-        raise ValueError("entry is empty or only whitespace")
+        raise ValueError("entry must not be empty or only whitespace")
     if len(text) < MIN_CHARS or len(text) > MAX_CHARS:
         raise ValueError(
-            f"entry is {len(text)} characters, outside {MIN_CHARS}-{MAX_CHARS}"
+            f"entry must be {MIN_CHARS}-{MAX_CHARS} characters, got {len(text)}"
         )
-    text.encode("utf-8")  # raises UnicodeEncodeError if not encodable
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("entry must be valid UTF-8") from exc
 
-def main() -> int:
+
+def main():
     try:
         validate(ENTRY)
-    except (ValueError, UnicodeEncodeError) as exc:
+    except ValueError as exc:
         print(f"gate rejected entry: {exc}", file=sys.stderr)
         return 1
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as fh:
-        fh.write(ENTRY)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
+        f.write(ENTRY)
     return 0
 
 
